@@ -1,0 +1,21 @@
+#!/bin/bash
+#PBS -l nodes=compute00:ppn=16+compute01:ppn=16+compute02:ppn=16+compute03:ppn=16
+#PBS -l walltime=00:10:00
+
+export PATH="/home/student4/bin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mpi/intel64/bin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/bin/intel64:/usr/lib64/qt-3.3/bin:/opt/apps/Komodo-Edit-11/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/home/student4/bin:/opt/ibutils/bin:/opt/pbs/bin:/home/student4/.local/bin:/home/student4/bin"
+export LD_LIBRARY_PATH="/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/tbb/lib/intel64_lin/gcc4.7:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mkl/lib/intel64_lin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mpi/intel64/lib:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/compiler/lib/intel64_lin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/compiler/lib/intel64"
+cd "/home/student4/IMT2024024/project"
+
+OUT="results/adaptive_64p.csv"
+echo "MsgBytes,Mode,ChosenTopo,Median_ms,vsNative,MaxErr" > "$OUT"
+H4="compute00.local,compute01.local,compute02.local,compute03.local"
+
+for MSG in 16384 65536 262144 1048576 4194304 16777216 67108864 134217728; do
+    ITERS=51
+    if [ "$MSG" -ge 4194304 ];  then ITERS=15; fi
+    if [ "$MSG" -ge 16777216 ]; then ITERS=9;  fi
+    if [ "$MSG" -ge 67108864 ]; then ITERS=5;  fi
+    mpirun -bootstrap ssh -np 64 -ppn 16 -hosts "$H4" ./bin/bench_adaptive $MSG $ITERS >> "$OUT"
+done
+
+cat "$OUT"

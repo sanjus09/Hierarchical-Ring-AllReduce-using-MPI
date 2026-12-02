@@ -1,0 +1,22 @@
+#!/bin/bash
+#PBS -l nodes=compute00:ppn=16+compute01:ppn=16+compute02:ppn=16+compute03:ppn=16
+#PBS -l walltime=00:10:00
+
+export PATH="/home/student4/bin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mpi/intel64/bin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/bin/intel64:/usr/lib64/qt-3.3/bin:/opt/apps/Komodo-Edit-11/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/home/student4/bin:/opt/ibutils/bin:/opt/pbs/bin:/home/student4/.local/bin:/home/student4/bin"
+export LD_LIBRARY_PATH="/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/tbb/lib/intel64_lin/gcc4.7:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mkl/lib/intel64_lin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mpi/intel64/lib:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/compiler/lib/intel64_lin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/compiler/lib/intel64"
+cd "/home/student4/IMT2024024/project"
+
+OUT="results/size_sweep_64p.csv"
+echo "Procs,Topology,MsgBytes,Layer1_Intra,NativeMPI_ms,HierTotal_ms,RS_ms,AR_ms,AG_ms,vsNative,MaxErr" > "$OUT"
+
+H4="compute00.local,compute01.local,compute02.local,compute03.local"
+
+for MSG in 16384 65536 262144 1048576 4194304 16777216 67108864; do
+    ITERS=20
+    if [ "$MSG" -ge 16777216 ]; then ITERS=5; fi
+    for t in "64" "16 4" "16 2 2" "8 4 2" "2 2 2 2 2 2"; do
+        mpirun -bootstrap ssh -np 64 -ppn 16 -hosts "$H4" ./bin/bench_allreduce $MSG $ITERS $t >> "$OUT"
+    done
+done
+
+cat "$OUT"
