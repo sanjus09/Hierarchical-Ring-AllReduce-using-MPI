@@ -28,3 +28,7 @@ clean:
 	rm -rf bin
 
 .PHONY: all plots clean
+
+bin/bench_hybrid: src/bench_hybrid.cpp | bin
+	$(CXX) $(CXXFLAGS) -fopenmp $< -o $@
+	chmod o+rx $@

@@ -21,7 +21,6 @@ plt.annotate("Eager -> Rendezvous dip\n(256 KiB: 1.82 GB/s)",
              arrowprops=dict(arrowstyle="->", color="crimson"),
              fontsize=9, color="crimson")
 plt.xscale("log", base=2)
-plt.xticks([0.0625, 1, 16, 256, 4096, 32768], ["64B", "1K", "16K", "256K", "4M", "32M"])
 plt.xlabel("Message Size [KiB]")
 plt.ylabel("Effective Bandwidth [GB/s]")
 plt.title("Cluster Point-to-Point Calibration (Fig. 5 Equivalent)")
@@ -59,12 +58,11 @@ for key, lbl, sty, mk in modes:
 for i, s in enumerate(sizes):
     t_ms, topo = data[s]["Adaptive"]
     short = "2^6" if topo == "2x2x2x2x2x2" else ("4x2^4" if topo == "4x2x2x2x2" else topo)
-    dy = [-14, -15, -15, 10, -15, -15, -15, -15][i]
     plt.annotate(short, (i, t_ms), textcoords="offset points",
-                 xytext=(0, dy), ha="center", fontsize=8, fontweight="bold", color="C3")
+                 xytext=(0, -14 if i % 2 == 0 else 8), ha="center",
+                 fontsize=8, fontweight="bold", color="C3")
 
 plt.yscale("log")
-plt.ylim(0.018, 950)
 plt.xticks(x, labels)
 plt.xlabel("Message Size (64 Processes = 4 Nodes x 16 Cores)")
 plt.ylabel("Median AllReduce Time [ms] (log scale)")

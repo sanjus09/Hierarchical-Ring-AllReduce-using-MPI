@@ -1,0 +1,34 @@
+#!/bin/bash
+#PBS -l nodes=compute00:ppn=20+compute01:ppn=20+compute02:ppn=20+compute03:ppn=20+compute04:ppn=20+compute05:ppn=20+compute06:ppn=20
+#PBS -l walltime=00:12:00
+
+export PATH="/home/student4/bin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mpi/intel64/bin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/bin/intel64:/usr/lib64/qt-3.3/bin:/opt/apps/Komodo-Edit-11/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/home/student4/bin:/opt/ibutils/bin:/opt/pbs/bin:/home/student4/.local/bin:/home/student4/bin"
+export LD_LIBRARY_PATH="/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/tbb/lib/intel64_lin/gcc4.7:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mkl/lib/intel64_lin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mpi/intel64/lib:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/compiler/lib/intel64_lin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/compiler/lib/intel64"
+cd "/home/student4/IMT2024024/project"
+
+ALL_NODES=($(sort -u "$PBS_NODEFILE"))
+OUT_SCALE="results/hybrid_scaling_128mb.csv"
+OUT_SIZES="results/hybrid_sizes_140c.csv"
+HDR="Nodes,PPN,Threads,TotalCores,MsgBytes,Mode,PadFloats,Median_ms,L1_RS_ms,L2_Ring_ms,L1_AG_ms,MaxErr"
+
+echo "$HDR" > "$OUT_SCALE"
+echo "$HDR" > "$OUT_SIZES"
+
+# 1. Scaling Sweep at 128 MiB: 1 to 7 nodes (20 to 140 cores, including odd/non-power-of-2)
+for N in 1 2 3 4 5 6 7; do
+    HOSTS=$(printf "%s," "${ALL_NODES[@]:0:$N}" | sed 's/,$//')
+    NP_HYB=$((N * 2))
+    NP_PURE=$((N * 20))
+
+    # Hybrid: 2 MPI ranks/node (1 per NUMA socket) x 10 OpenMP threads
+    mpirun -bootstrap ssh -np "$NP_HYB" -ppn 2 -hosts "$HOSTS"         -genv I_MPI_PIN_DOMAIN socket         -genv OMP_NUM_THREADS 10 -genv OMP_PROC_BIND close -genv OMP_PLACES cores         ./bin/bench_hybrid 134217728 hybrid >> "$OUT_SCALE"
+
+    # Full-core Pure-MPI Native baseline: 20 MPI ranks/node x 1 thread
+    mpirun -bootstrap ssh -np "$NP_PURE" -ppn 20 -hosts "$HOSTS"         -genv OMP_NUM_THREADS 1         ./bin/bench_hybrid 134217728 native_pure >> "$OUT_SCALE"
+done
+
+# 2. Message Size Sweep on all 7 nodes (140 cores)
+HOSTS7=$(printf "%s," "${ALL_NODES[@]:0:7}" | sed 's/,$//')
+for BYTES in 262144 1048576 4194304 16777216 67108864 134217728; do
+    mpirun -bootstrap ssh -np 14 -ppn 2 -hosts "$HOSTS7"         -genv I_MPI_PIN_DOMAIN socket         -genv OMP_NUM_THREADS 10 -genv OMP_PROC_BIND close -genv OMP_PLACES cores         ./bin/bench_hybrid "$BYTES" hybrid >> "$OUT_SIZES"
+done

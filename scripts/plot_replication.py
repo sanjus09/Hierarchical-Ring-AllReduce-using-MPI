@@ -61,7 +61,6 @@ nat_med = sorted(r["NativeMPI_ms"] for r in r64)[len(r64)//2]
 plt.axhline(nat_med, color="red", linestyle="--", label=f"Native MPI Median ({nat_med:.0f} ms)")
 plt.xticks(x, labels, rotation=35, ha="right")
 plt.ylabel("Time [ms]")
-plt.ylim(0, 630)
 plt.title("64-Process Hierarchical Ring-AllReduce Breakdown (128 MiB)")
 plt.legend()
 plt.tight_layout()
