@@ -1,4 +1,6 @@
 import csv
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -38,12 +40,14 @@ ax1.plot(cores, y_hyb,  "o-",  color="#1f77b4", lw=2.5, ms=7, label="Hybrid SHM+
 ax1.scatter([64], [338.0], color="#2ca02c", marker="D", s=70, zorder=5,
             label="Prev. Pure-MPI Hier. (64c, 4 nodes)")
 
+offsets = {20: (14, -4), 60: (0, -26), 80: (0, 14), 100: (0, -26), 140: (-4, -26)}
 for c, yh, yn, yp in zip(cores, y_hyb, y_nhyb, y_pure):
-    if c in (20, 60, 80, 100, 140):
-        ax1.annotate(f"{yn/yh:.1f}x\n({yp/yh:.1f}x vs pure)",
-                     xy=(c, yh), xytext=(0, -28 if c != 20 else 10),
-                     textcoords="offset points", ha="center", fontsize=8,
-                     color="#1f77b4", fontweight="bold")
+    if c in offsets:
+        dx, dy = offsets[c]
+        ax1.annotate(f"{yn/yh:.1f}x\n({yp/yh:.1f}x pure)",
+                     xy=(c, yh), xytext=(dx, dy),
+                     textcoords="offset points", ha="left" if c == 20 else "center",
+                     fontsize=7.5, color="#1f77b4", fontweight="bold")
 
 ax1.set_title("128 MiB Scaling Across All 7 Nodes (Non-Power-of-2 Included)", fontsize=11, fontweight="bold")
 ax1.set_xlabel("Total CPU Cores (20 cores/node: 2 NUMA sockets x 10 cores)")
