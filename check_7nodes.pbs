@@ -1,0 +1,16 @@
+#!/bin/bash
+#PBS -l nodes=compute00:ppn=20+compute01:ppn=20+compute02:ppn=20+compute03:ppn=20+compute04:ppn=20+compute05:ppn=20+compute06:ppn=20
+#PBS -l walltime=00:02:00
+
+export PATH="/home/student4/bin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mpi/intel64/bin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/bin/intel64:/usr/lib64/qt-3.3/bin:/opt/apps/Komodo-Edit-11/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/home/student4/bin:/opt/ibutils/bin:/opt/pbs/bin:/home/student4/.local/bin:/home/student4/bin"
+export LD_LIBRARY_PATH="/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/tbb/lib/intel64_lin/gcc4.7:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mkl/lib/intel64_lin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mpi/intel64/lib:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/compiler/lib/intel64_lin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/compiler/lib/intel64"
+cd "/home/student4/IMT2024024/project"
+
+echo "=== RE-CHECK COMPUTE07 SSH ==="
+timeout 3 ssh -o BatchMode=yes -o StrictHostKeyChecking=no compute07.local hostname || echo "compute07 STILL FAILED"
+
+HOSTS=$(sort -u "$PBS_NODEFILE" | paste -sd, -)
+echo "=== ASSIGNED HOSTS: $HOSTS ==="
+
+echo "=== MPI 140-CORE LAUNCH CHECK (7 nodes x 20 cores) ==="
+timeout 20 mpirun -bootstrap ssh -np 140 -ppn 20 -hosts "$HOSTS" hostname | sort | uniq -c

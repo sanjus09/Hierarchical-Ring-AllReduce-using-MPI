@@ -1,0 +1,19 @@
+#!/bin/bash
+#PBS -l nodes=compute00:ppn=20+compute01:ppn=20+compute02:ppn=20+compute03:ppn=20+compute04:ppn=20+compute05:ppn=20+compute06:ppn=20
+#PBS -l walltime=00:08:00
+
+export PATH="/home/student4/bin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mpi/intel64/bin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/bin/intel64:/usr/lib64/qt-3.3/bin:/opt/apps/Komodo-Edit-11/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/home/student4/bin:/opt/ibutils/bin:/opt/pbs/bin:/home/student4/.local/bin:/home/student4/bin"
+export LD_LIBRARY_PATH="/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/tbb/lib/intel64_lin/gcc4.7:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mkl/lib/intel64_lin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/mpi/intel64/lib:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/compiler/lib/intel64_lin:/opt/apps/intel/compilers_and_libraries_2018.2.199/linux/compiler/lib/intel64"
+cd "/home/student4/IMT2024024/project"
+
+HOSTS7=$(sort -u "$PBS_NODEFILE" | paste -sd, -)
+OUT="results/adaptive_hybrid_140c.csv"
+echo "Nodes,PPN,Threads,TotalCores,MsgBytes,Mode,PadFloats,Median_ms,L1_RS_ms,L2_Ring_ms,L1_AG_ms,MaxErr" > "$OUT"
+
+for BYTES in 16384 65536 262144 1048576 4194304 16777216 67108864 134217728; do
+    # Runs NativeMPI_Hybrid + Hybrid_Fixed_Ring (Before)
+    mpirun -bootstrap ssh -np 14 -ppn 2 -hosts "$HOSTS7"         -genv I_MPI_PIN_DOMAIN socket         -genv OMP_NUM_THREADS 10 -genv OMP_PROC_BIND close -genv OMP_PLACES cores         ./bin/bench_adaptive_hybrid "$BYTES" fixed >> "$OUT"
+
+    # Runs Hybrid_Adaptive (After connecting selector)
+    mpirun -bootstrap ssh -np 14 -ppn 2 -hosts "$HOSTS7"         -genv I_MPI_PIN_DOMAIN socket         -genv OMP_NUM_THREADS 10 -genv OMP_PROC_BIND close -genv OMP_PLACES cores         ./bin/bench_adaptive_hybrid "$BYTES" adaptive >> "$OUT"
+done
